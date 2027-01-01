@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}</style>
+<title>Котик Барсик</title>
+<style>
+/* Один экран: котик сверху, переписка посередине, ввод снизу */
+:root{--bg:#e9f1fb;--fg:#17233a;--card:#fff;--accent:#2f6fd6;--cat:#f29a3a;--dark:#3a2418;--pink:#f58ca0;--muted:#5d6b85}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111a2b;--fg:#e8eefb;--card:#1d2940;--accent:#5b93f0;--muted:#9fadc8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111a2b;--fg:#e8eefb;--card:#1d2940;--accent:#5b93f0;--muted:#9fadc8;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 ui-rounded,-apple-system,system-ui,sans-serif}
+main{box-sizing:border-box;height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:10px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+svg{height:min(34vh,240px);width:100%;flex:none;cursor:pointer}
+#log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.m{padding:9px 13px;border-radius:16px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);align-self:flex-start}
+.u{align-self:flex-end;background:var(--accent);color:#fff}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;font:inherit;padding:11px 14px;border-radius:22px;border:1px solid var(--muted);background:var(--card);color:var(--fg)}
+button{font:inherit;font-weight:700;border:0;border-radius:22px;padding:0 18px;background:var(--accent);color:#fff}
+button:disabled{opacity:.5}
+.tail{transform-origin:205px 205px;animation:wag 2.4s ease-in-out infinite}
+.eyes{transform-origin:150px 100px;animation:blink 4s infinite}
+.body{transform-origin:150px 230px;animation:breathe 3s ease-in-out infinite}
+.think .tail{animation-duration:.6s}
+.happy .body{animation:jump .6s}
+.spin .body{transform-origin:150px 140px;animation:spin .9s}
+.dance .body{animation:dance .5s 4}
+.paw{opacity:0;transform-origin:205px 180px}
+.wave .paw{opacity:1;animation:wave .5s 4}
+.fx{opacity:0;font-size:28px;fill:var(--pink)}
+.love .heart{animation:rise 1.4s}.love .heart:nth-of-type(2){animation-delay:.2s}.love .heart:nth-of-type(3){animation-delay:.4s}
+.sleep .eyes{animation:none;transform:scaleY(.08)}
+.sleep .tail{animation-duration:6s}
+.sleep .z{animation:rise 2.5s infinite}
+.ears{transform-origin:150px 70px;animation:ears 5s infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dance{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+@keyframes wave{50%{transform:rotate(25deg)}}
+@keyframes rise{20%{opacity:1}100%{opacity:0;transform:translateY(-55px)}}
+@keyframes ears{0%,86%,94%,100%{transform:none}90%{transform:scaleY(1.08) skewX(4deg)}}
+@keyframes wag{50%{transform:rotate(22deg)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes breathe{50%{transform:scale(1.025,.98)}}
+@keyframes jump{40%{transform:translateY(-16px)}}
+@media (prefers-reduced-motion:reduce){svg *{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<svg id="cat" viewBox="0 0 300 240" role="img" aria-label="Котик Барсик">
+ <path class="tail" d="M200 205C260 215 270 160 245 130" fill="none" stroke="var(--cat)" stroke-width="22" stroke-linecap="round"/>
+ <g class="body">
+  <ellipse cx="150" cy="185" rx="68" ry="50" fill="var(--cat)"/>
+  <ellipse cx="150" cy="195" rx="34" ry="34" fill="#ffe3bd"/>
+  <g class="ears"><path d="M88 80L84 15L135 48ZM212 80L216 15L165 48Z" fill="var(--cat)"/>
+  <path d="M97 58L95 31L118 46ZM203 58L205 31L182 46Z" fill="var(--pink)"/></g>
+  <ellipse cx="150" cy="100" rx="74" ry="62" fill="var(--cat)"/>
+  <g class="eyes" fill="var(--dark)"><ellipse cx="122" cy="95" rx="9" ry="13"/><ellipse cx="178" cy="95" rx="9" ry="13"/><circle cx="125" cy="90" r="3" fill="#fff"/><circle cx="181" cy="90" r="3" fill="#fff"/></g>
+  <path d="M143 114h14l-7 8Z" fill="var(--pink)"/>
+  <path d="M150 122q-8 12-17 3M150 122q8 12 17 3M106 116l-52-8M106 126l-50 8M194 116l52-8M194 126l50 8" fill="none" stroke="var(--dark)" stroke-width="2.5" stroke-linecap="round"/>
+  <ellipse cx="122" cy="228" rx="22" ry="11" fill="#ffe3bd"/><ellipse cx="178" cy="228" rx="22" ry="11" fill="#ffe3bd"/>
+  <g class="paw"><path d="M205 180L245 135" stroke="var(--cat)" stroke-width="22" stroke-linecap="round"/><circle cx="248" cy="132" r="13" fill="#ffe3bd"/></g>
+ </g>
+ <text class="fx heart" x="45" y="110">♥</text><text class="fx heart" x="245" y="90">♥</text><text class="fx heart" x="70" y="170">♥</text>
+ <text class="fx z" x="235" y="75">Z z</text>
+</svg>
+<div id="log" aria-live="polite"></div>
+<form id="f"><input id="t" autocomplete="off" placeholder="Напиши котику" aria-label="Сообщение"><button id="b">Мяу</button></form>
+</main>
+<script>
+const $=id=>document.getElementById(id), cat=$("cat"), log=$("log"), history=[];
+function add(text,mine){const d=document.createElement("div");d.className="m"+(mine?" u":"");d.textContent=text;log.append(d);log.scrollTop=log.scrollHeight;return d}
+const tricks=["happy","wave","love","spin","dance"];let n=0,idle,stop;
+function play(name){cat.classList.remove(...tricks);void cat.getBoundingClientRect();cat.classList.add(name);clearTimeout(stop);stop=setTimeout(()=>cat.classList.remove(name),2200)}
+function jump(){play("happy")}
+function wake(){cat.classList.remove("sleep");clearTimeout(idle);idle=setTimeout(()=>cat.classList.add("sleep"),30000)}
+cat.onclick=()=>{wake();play(tricks[n++%tricks.length])};
+document.addEventListener("input",wake);wake();play("wave");
+add("Мяу! Я Барсик. Напиши мне или погладь.");
+const answers=[
+ [/привет|здравств|добр/i,"Мяу, привет! Рад тебя видеть."],
+ [/как (ты|дела)/i,"Мур, отлично! А у тебя как?"],
+ [/плохо|груст|устал/i,"Мяу… Отдохни немного. Я посижу рядом."],
+ [/хорошо|отлично|норм/i,"Мур-мур, это радует!"],
+ [/зовут|кто ты/i,"Я Барсик, рыжий котик. Не искусственный интеллект, а простая игрушка с готовыми ответами."],
+ [/врем|который час/i,()=>"Сейчас "+new Date().toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})+", мяу."],
+ [/еда|есть|корм|рыб/i,"Рыбку? Мур, я всегда за!"],
+ [/спи|ночи/i,"Спокойной ночи… Z z z",  "sleep"],
+ [/танц/i,"Смотри, как я умею!","dance"],
+ [/люблю|хороший|милый/i,"Мур-р, и ты мне нравишься!","love"],
+ [/пока/i,"Пока! Заходи ещё, мяу.","wave"]
+];
+const other=["Мяу?","Мур-мур.","Интересно… расскажи ещё.","Я простой котик и не всё понимаю. Спроси, как дела или который час."];
+$("f").onsubmit=e=>{
+ e.preventDefault();
+ const q=$("t").value.trim(); if(!q)return;
+ wake();$("t").value="";add(q,true);
+ const hit=answers.find(x=>x[0].test(q));
+ const text=hit?(typeof hit[1]==="function"?hit[1]():hit[1]):other[Math.floor(Math.random()*other.length)];
+ setTimeout(()=>{add(text);if(hit&&hit[2]==="sleep")cat.classList.add("sleep");else play(hit&&hit[2]||"happy")},400);
+};
+</script>
+</body>
+</html>
