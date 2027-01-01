@@ -27,6 +27,21 @@ button:disabled{opacity:.5}
 .body{transform-origin:150px 230px;animation:breathe 3s ease-in-out infinite}
 .think .tail{animation-duration:.6s}
 .happy .body{animation:jump .6s}
+#cat{overflow:hidden}
+.run .mover{animation:run 3.5s ease-in-out}
+.play .body{animation:pounce .7s 4}
+.ball{opacity:0}
+.e{display:none}
+.sad .e-sad,.angry .e-angry,.wow .e-wow,.joy .e-joy{display:inline}
+.wow .eyes{animation:none;transform:scale(1.15)}
+.joy .eyes{visibility:hidden}
+.angry .tail{animation-duration:.3s}
+.moods{display:flex;gap:6px;justify-content:center}
+.moods button{background:var(--card);font-size:24px;padding:4px 10px}
+.play .ball{opacity:1;animation:ball 1.4s ease-in-out 2}
+@keyframes run{30%{transform:translateX(330px)}31%{opacity:0}32%{transform:translateX(-330px)}33%{opacity:1}55%{transform:translateX(0)}65%{transform:translateY(-22px)}75%,100%{transform:none}}
+@keyframes pounce{50%{transform:translate(18px,-14px) rotate(8deg)}}
+@keyframes ball{0%,100%{transform:translateX(0)}50%{transform:translate(220px,-20px) rotate(720deg)}}
 .spin .body{transform-origin:150px 140px;animation:spin .9s}
 .dance .body{animation:dance .5s 4}
 .paw{opacity:0;transform-origin:205px 180px}
@@ -52,6 +67,7 @@ button:disabled{opacity:.5}
 <body>
 <main>
 <svg id="cat" viewBox="0 0 300 240" role="img" aria-label="Котик Барсик">
+ <g class="mover">
  <path class="tail" d="M200 205C260 215 270 160 245 130" fill="none" stroke="var(--cat)" stroke-width="22" stroke-linecap="round"/>
  <g class="body">
   <ellipse cx="150" cy="185" rx="68" ry="50" fill="var(--cat)"/>
@@ -62,26 +78,47 @@ button:disabled{opacity:.5}
   <g class="eyes" fill="var(--dark)"><ellipse cx="122" cy="95" rx="9" ry="13"/><ellipse cx="178" cy="95" rx="9" ry="13"/><circle cx="125" cy="90" r="3" fill="#fff"/><circle cx="181" cy="90" r="3" fill="#fff"/></g>
   <path d="M143 114h14l-7 8Z" fill="var(--pink)"/>
   <path d="M150 122q-8 12-17 3M150 122q8 12 17 3M106 116l-52-8M106 126l-50 8M194 116l52-8M194 126l50 8" fill="none" stroke="var(--dark)" stroke-width="2.5" stroke-linecap="round"/>
+  <g class="e e-sad" fill="none" stroke="var(--dark)" stroke-width="4" stroke-linecap="round"><path d="M108 78L134 68M192 78L166 68"/><path d="M116 114q-8 14 0 18q8-4 0-18" fill="#5bb8f5" stroke="none"/></g>
+  <path class="e e-angry" d="M108 68L136 82M192 68L164 82" stroke="var(--dark)" stroke-width="5" stroke-linecap="round"/>
+  <ellipse class="e e-wow" cx="150" cy="138" rx="9" ry="12" fill="var(--dark)"/>
+  <g class="e e-joy"><path d="M110 98q12-18 24 0M166 98q12-18 24 0" fill="none" stroke="var(--dark)" stroke-width="5" stroke-linecap="round"/><ellipse cx="104" cy="114" rx="11" ry="7" fill="var(--pink)"/><ellipse cx="196" cy="114" rx="11" ry="7" fill="var(--pink)"/></g>
   <ellipse cx="122" cy="228" rx="22" ry="11" fill="#ffe3bd"/><ellipse cx="178" cy="228" rx="22" ry="11" fill="#ffe3bd"/>
   <g class="paw"><path d="M205 180L245 135" stroke="var(--cat)" stroke-width="22" stroke-linecap="round"/><circle cx="248" cy="132" r="13" fill="#ffe3bd"/></g>
  </g>
+ </g>
+ <g class="ball" style="transform-origin:40px 218px"><circle cx="40" cy="218" r="17" fill="#e4486b"/><path d="M26 210q14 14 28 0M27 228q13-12 27 0" fill="none" stroke="#fff" stroke-width="2"/></g>
  <text class="fx heart" x="45" y="110">♥</text><text class="fx heart" x="245" y="90">♥</text><text class="fx heart" x="70" y="170">♥</text>
  <text class="fx z" x="235" y="75">Z z</text>
 </svg>
+<div class="moods"><button type="button" data-m="joy" aria-label="Радость">😊</button><button type="button" data-m="sad" aria-label="Грусть">😢</button><button type="button" data-m="angry" aria-label="Злость">😠</button><button type="button" data-m="wow" aria-label="Удивление">😮</button></div>
 <div id="log" aria-live="polite"></div>
 <form id="f"><input id="t" autocomplete="off" placeholder="Напиши котику" aria-label="Сообщение"><button id="b">Мяу</button></form>
 </main>
 <script>
 const $=id=>document.getElementById(id), cat=$("cat"), log=$("log"), history=[];
 function add(text,mine){const d=document.createElement("div");d.className="m"+(mine?" u":"");d.textContent=text;log.append(d);log.scrollTop=log.scrollHeight;return d}
-const tricks=["happy","wave","love","spin","dance"];let n=0,idle,stop;
-function play(name){cat.classList.remove(...tricks);void cat.getBoundingClientRect();cat.classList.add(name);clearTimeout(stop);stop=setTimeout(()=>cat.classList.remove(name),2200)}
+const tricks=["happy","wave","play","love","run","spin","dance"];let n=0,idle,stop;
+function play(name){cat.classList.remove(...tricks);void cat.getBoundingClientRect();cat.classList.add(name);clearTimeout(stop);stop=setTimeout(()=>cat.classList.remove(name),3600)}
 function jump(){play("happy")}
 function wake(){cat.classList.remove("sleep");clearTimeout(idle);idle=setTimeout(()=>cat.classList.add("sleep"),30000)}
 cat.onclick=()=>{wake();play(tricks[n++%tricks.length])};
-document.addEventListener("input",wake);wake();play("wave");
+document.addEventListener("input",wake);
+setInterval(()=>{if(!cat.classList.contains("sleep")&&!document.hidden)play(Math.random()<.5?"run":"play")},12000);wake();play("wave");
 add("Мяу! Я Барсик. Напиши мне или погладь.");
+const moods=["joy","sad","angry","wow"];let moodTimer;
+function mood(m){wake();cat.classList.remove(...moods);cat.classList.add(m);clearTimeout(moodTimer);moodTimer=setTimeout(()=>cat.classList.remove(m),4000)}
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>mood(b.dataset.m));
 const answers=[
+ [/ура|радост|весел/i,"Ура-а! Мур!","joy"],
+ [/грусть|грустно|печал|плач/i,"Мяу… Мне тоже грустно. Я рядом.","sad"],
+ [/злой|злись|дурак|плохой кот/i,"Ш-ш-ш! Обидно!","angry"],
+ [/ого|вау|сюрприз|удив/i,"Ого-о! Вот это да!","wow"],
+ [/спасибо|благодар/i,"Мур, всегда пожалуйста!","love"],
+ [/что (ты )?(дела|умеешь)/i,"Умею болтать, танцевать, бегать и играть с мячиком. Напиши «мяч» или «танцуй»."],
+ [/скучн/i,"Тогда давай играть!","play"],
+ [/шутк|анекдот|рассмеш/i,"Почему кот сидит у компьютера? Мышку караулит!"],
+ [/доброе утро/i,"Доброе утро! Потянулся и тебе советую, мяу."],
+ [/с новым годом|с праздником/i,"И тебя с праздником! Мур!","dance"],
  [/привет|здравств|добр/i,"Мяу, привет! Рад тебя видеть."],
  [/как (ты|дела)/i,"Мур, отлично! А у тебя как?"],
  [/плохо|груст|устал/i,"Мяу… Отдохни немного. Я посижу рядом."],
@@ -90,6 +127,8 @@ const answers=[
  [/врем|который час/i,()=>"Сейчас "+new Date().toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})+", мяу."],
  [/еда|есть|корм|рыб/i,"Рыбку? Мур, я всегда за!"],
  [/спи|ночи/i,"Спокойной ночи… Z z z",  "sleep"],
+ [/бег|убег/i,"Не догонишь!","run"],
+ [/игра|мяч/i,"Мяч! Мой мяч!","play"],
  [/танц/i,"Смотри, как я умею!","dance"],
  [/люблю|хороший|милый/i,"Мур-р, и ты мне нравишься!","love"],
  [/пока/i,"Пока! Заходи ещё, мяу.","wave"]
@@ -101,7 +140,7 @@ $("f").onsubmit=e=>{
  wake();$("t").value="";add(q,true);
  const hit=answers.find(x=>x[0].test(q));
  const text=hit?(typeof hit[1]==="function"?hit[1]():hit[1]):other[Math.floor(Math.random()*other.length)];
- setTimeout(()=>{add(text);if(hit&&hit[2]==="sleep")cat.classList.add("sleep");else play(hit&&hit[2]||"happy")},400);
+ setTimeout(()=>{add(text);if(hit&&hit[2]==="sleep")cat.classList.add("sleep");else if(hit&&moods.includes(hit[2]))mood(hit[2]);else play(hit&&hit[2]||"happy")},400);
 };
 </script>
 </body>
