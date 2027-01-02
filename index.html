@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Барсик</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#1f2a44;font:16px/1.4 ui-rounded,-apple-system,system-ui,sans-serif;color:#1f2a44}
+.app{height:100vh;height:100dvh;max-width:500px;margin:auto;display:flex;flex-direction:column}
+.room{position:relative;flex:none;height:46%;background:linear-gradient(#8fc3ee 0 72%,#c99262 72%);padding-top:env(safe-area-inset-top,0px);overflow:hidden}
+.night .room{background:linear-gradient(#2c3a63 0 72%,#6d4a3a 72%)}
+.room svg{display:block;width:100%;height:100%;touch-action:manipulation}
+.panel{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;background:#fff6ea;border-radius:24px 24px 0 0;margin-top:-18px;position:relative;padding:14px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+#log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.m{max-width:86%;align-self:flex-start;background:#fff;padding:9px 13px;border-radius:16px 16px 16px 4px;white-space:pre-wrap}
+.me{align-self:flex-end;background:#e8862e;color:#fff;border-radius:16px 16px 4px 16px}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;background:#fff;color:#1f2a44;padding:10px 2px;font-size:14px}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;font:inherit;border:2px solid #e6d3bc;border-radius:14px;padding:10px 12px;background:#fff;color:#1f2a44}
+form button{background:#1f2a44;color:#fff;padding:0 18px}
+
+/* игра */
+#game{position:fixed;inset:0;z-index:5;pointer-events:none}
+#game[hidden]{display:none}
+#score{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:12px;background:#fff;border-radius:12px;padding:6px 12px;font-weight:700}
+#quit{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;padding:6px 14px;pointer-events:auto}
+#ball{position:absolute;left:0;top:0;width:150px;height:150px;border-radius:50%;pointer-events:auto;touch-action:none;background:radial-gradient(circle at 35% 30%,#ff9db0,#e4486b 55%,#a82a4b);box-shadow:0 10px 24px #0005}
+#ball::after{content:"";position:absolute;inset:22%;border:4px solid #fff9;border-color:#fff9 transparent;border-radius:50%}
+
+/* котик */
+.tail{transform-origin:205px 232px;animation:wag 2.4s ease-in-out infinite}
+.body{transform-origin:150px 262px;animation:breathe 3s ease-in-out infinite}
+.eyes{transform-origin:150px 122px;animation:blink 4s infinite}
+.ears{transform-origin:150px 100px;animation:ears 5s infinite}
+.e,.paw,.fx{opacity:0}
+.sad .e-sad,.angry .e-angry,.wow .e-wow,.joy .e-joy,.yawn .e-wow{opacity:1}
+.joy .eyes{visibility:hidden}
+.wow .eyes{animation:none;transform:scale(1.15)}
+.angry .tail{animation-duration:.3s}
+.jump .body{animation:jump .6s 2}
+.spin .body{transform-origin:150px 180px;animation:spin 1s}
+.dance .body{animation:dance .5s 6}
+.run .mover{animation:run 3.2s ease-in-out}
+.wave .paw,.throw .paw,.wash .paw{opacity:1;transform-origin:205px 220px}
+.wave .paw{animation:wave .5s 5}
+.throw .paw{animation:toss .5s}
+.wash .paw{animation:wash .6s 4}
+.wash .eyes,.yawn .eyes,.sleep .eyes{animation:none;transform:scaleY(.1)}
+.yawn .body{animation:stretch 2s}
+.love .heart{animation:rise 1.6s}.love .heart:nth-of-type(2){animation-delay:.25s}.love .heart:nth-of-type(3){animation-delay:.5s}
+.sleep .tail{animation-duration:6s}.sleep .z{animation:rise 2.6s infinite}
+.fly{animation:fly 9s linear infinite}
+@keyframes fly{from{transform:translateX(-40px)}50%{transform:translate(170px,14px)}to{transform:translateX(360px)}}
+@keyframes wag{50%{transform:rotate(22deg)}}
+@keyframes breathe{50%{transform:scale(1.025,.98)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes ears{0%,86%,94%,100%{transform:none}90%{transform:scaleY(1.08) skewX(4deg)}}
+@keyframes jump{40%{transform:translateY(-34px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dance{25%{transform:translateX(-14px) rotate(-9deg)}75%{transform:translateX(14px) rotate(9deg)}}
+@keyframes run{30%{transform:translateX(330px)}31%{opacity:0}32%{transform:translateX(-330px)}33%{opacity:1}60%{transform:translateX(0)}75%{transform:translateY(-24px)}90%{transform:none}}
+@keyframes wave{50%{transform:rotate(28deg)}}
+@keyframes toss{40%{transform:rotate(60deg)}70%{transform:rotate(-45deg)}}
+@keyframes wash{0%,100%{transform:rotate(-45deg) translate(-8px,0)}50%{transform:rotate(-65deg) translate(-8px,6px)}}
+@keyframes stretch{40%,60%{transform:scale(.92,1.12)}}
+@keyframes rise{20%{opacity:1}100%{opacity:0;transform:translateY(-70px)}}
+.chips button:disabled{opacity:.4}
+#bar{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px}
+#bar span{flex:1}
+#bar button{padding:6px 12px;background:#e8862e;color:#fff}
+#play{display:flex;flex-wrap:wrap;gap:6px}
+#play button{flex:1 1 28%;border:2px solid #e8862e}
+#mouse{position:fixed;z-index:6;left:0;top:0;width:76px;height:76px;padding:0;background:transparent}
+.mover{transition:transform 1.2s ease-in}
+.gone .mover{transform:translateX(430px)}
+.mega-only{opacity:0}
+.mega .mega-only{opacity:1}
+.mega .mover{transform-origin:150px 190px;animation:mega 5s ease-in-out}
+@keyframes mega{12%{transform:scale(1.1,.8)}25%{transform:translateY(-70px) rotate(360deg)}40%{transform:translateY(-70px) rotate(1080deg) scale(.8)}55%{transform:scale(1.3)}65%{transform:translateX(-80px) rotate(-20deg)}75%{transform:translateX(80px) rotate(20deg)}85%{transform:translateY(-40px) scale(1.15)}}
+.bit{position:fixed;z-index:7;width:10px;height:14px;border-radius:3px;pointer-events:none}
+#meter{display:flex;gap:8px;align-items:center;font-weight:700;font-size:13px}
+#meter i{flex:1;height:10px;border-radius:9px;background:#eadbc8;overflow:hidden}
+#meter b{display:block;height:100%;transition:width .5s,background .5s}
+#meter button{padding:4px 10px;font-size:13px}
+.room svg{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#holder{transform-origin:150px 190px;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.room.held{overflow:visible;z-index:3}
+.room.held svg{overflow:visible}
+.room.held #holder{transition:none}
+.room.held .fly{display:none}
+.held .paw{opacity:1}
+.squish .body{animation:squish .35s}
+.purr .body{animation:purr .12s linear infinite}
+.purr .eyes{animation:none;transform:scaleY(.1)}
+.dizzy .eyes{visibility:hidden}.dizzy .e-dizzy{opacity:1}
+.dizzy .body{animation:dizzy .8s 4}
+.roll .body{transform-origin:150px 190px;animation:roll 2s}
+.sneeze .body{animation:sneeze 1.2s}.sneeze .e-wow{opacity:1}
+.look .eyes{animation:look 2s}
+#cat.lv1:not(.joy):not(.wow):not(.dizzy) .e-angry,#cat.hurt .e-angry{opacity:1}
+#cat.lv2:not(.joy):not(.angry):not(.wow):not(.dizzy) .e-sad{opacity:1}
+#cat.lv3:not(.joy):not(.wow):not(.dizzy):not(.sleep) .eyes{animation:none;transform:scaleY(.5)}
+#cat.lv6:not(.sad):not(.angry):not(.dizzy) .blush,#cat.lv7:not(.sad):not(.angry):not(.dizzy) .blush{opacity:1}
+#cat.lv7 .tail{animation-duration:1s}
+#cat.lv1 .tail,#cat.hurt .tail{animation-duration:.5s}
+.blush{opacity:0}
+#cat.hurt #holder{transform:translate(55px,22px) scale(.72)}
+#cat.hurt .eyes{animation:none;transform:scaleY(.35)}
+#sorry{background:#e4486b;color:#fff}
+@keyframes squish{45%{transform:scale(1.15,.8)}}
+@keyframes purr{50%{transform:translateX(2px)}}
+@keyframes dizzy{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+@keyframes roll{50%{transform:translateX(-50px) rotate(-180deg)}100%{transform:rotate(-360deg)}}
+@keyframes sneeze{40%{transform:scale(.95,1.1)}55%{transform:scale(1.12,.82) translateY(8px)}}
+@keyframes look{25%{transform:translateX(-7px)}70%{transform:translateX(7px)}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="room">
+<svg id="cat" viewBox="0 0 300 290" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Котик Барсик">
+ <g><rect x="16" y="24" width="76" height="80" rx="8" fill="#dff1ff" stroke="#fff" stroke-width="6"/><path d="M54 24v80M16 64h76" stroke="#fff" stroke-width="4"/></g>
+ <text class="fly" y="60" font-size="16" fill="#e8862e">ʚɞ</text>
+ <ellipse cx="150" cy="264" rx="115" ry="17" fill="#d9605a"/>
+ <g id="holder"><g class="mover">
+  <path class="mega-only" d="M105 180L40 262q110 30 220 0L195 180Z" fill="#7b4fd6"/>
+  <path class="tail" d="M200 232C262 244 274 185 246 158" fill="none" stroke="#f29a3a" stroke-width="22" stroke-linecap="round"/>
+  <path id="tailhit" class="tail" d="M200 232C262 244 274 185 246 158" fill="none" stroke="transparent" stroke-width="48" pointer-events="stroke"/>
+  <g class="body">
+   <ellipse cx="150" cy="213" rx="68" ry="50" fill="#f29a3a"/><ellipse cx="150" cy="224" rx="34" ry="33" fill="#ffe3bd"/>
+   <g class="ears"><path d="M88 102L84 37L135 70ZM212 102L216 37L165 70Z" fill="#f29a3a"/><path d="M97 80L95 53L118 68ZM203 80L205 53L182 68Z" fill="#f58ca0"/></g>
+   <ellipse cx="150" cy="128" rx="74" ry="62" fill="#f29a3a"/>
+   <path d="M136 70l4 18M150 67v22M164 70l-4 18" stroke="#d97718" stroke-width="5" stroke-linecap="round"/>
+   <g class="eyes"><g fill="#fff"><ellipse cx="122" cy="122" rx="14" ry="16"/><ellipse cx="178" cy="122" rx="14" ry="16"/></g>
+    <g id="pupils" fill="#3a2418"><ellipse cx="122" cy="123" rx="9" ry="12"/><ellipse cx="178" cy="123" rx="9" ry="12"/><g fill="#fff"><circle cx="125" cy="118" r="3"/><circle cx="181" cy="118" r="3"/></g></g></g>
+   <path d="M143 142h14l-7 8Z" fill="#f58ca0"/>
+   <path d="M150 150q-8 12-17 3M150 150q8 12 17 3M106 144l-52-8M106 154l-50 8M194 144l52-8M194 154l50 8" fill="none" stroke="#3a2418" stroke-width="2.5" stroke-linecap="round"/>
+   <g class="e e-sad" fill="none" stroke="#3a2418" stroke-width="4" stroke-linecap="round"><path d="M106 103l28-10M194 103l-28-10"/><path d="M112 142q-8 14 0 18q8-4 0-18" fill="#5bb8f5" stroke="none"/></g>
+   <path class="e e-angry" d="M106 92l30 14M194 92l-30 14" stroke="#3a2418" stroke-width="5" stroke-linecap="round"/>
+   <ellipse class="e e-wow" cx="150" cy="168" rx="10" ry="13" fill="#3a2418"/>
+   <g class="blush" fill="#f58ca0"><ellipse cx="104" cy="142" rx="11" ry="7"/><ellipse cx="196" cy="142" rx="11" ry="7"/></g>
+   <g class="e e-dizzy" fill="none" stroke="#3a2418" stroke-width="4" stroke-linecap="round"><path d="M111 111l22 22M133 111l-22 22M167 111l22 22M189 111l-22 22"/></g>
+   <g class="e e-joy"><path d="M108 126q14-20 28 0M164 126q14-20 28 0" fill="none" stroke="#3a2418" stroke-width="5" stroke-linecap="round"/><ellipse cx="104" cy="142" rx="11" ry="7" fill="#f58ca0"/><ellipse cx="196" cy="142" rx="11" ry="7" fill="#f58ca0"/></g>
+   <ellipse cx="122" cy="256" rx="22" ry="11" fill="#ffe3bd"/><ellipse cx="178" cy="256" rx="22" ry="11" fill="#ffe3bd"/>
+   <path class="mega-only" d="M116 74l-6-40 22 18 18-30 18 30 22-18-6 40Z" fill="#ffd23f" stroke="#d99a00" stroke-width="3"/>
+   <g class="paw"><path d="M205 220l42-46" stroke="#f29a3a" stroke-width="22" stroke-linecap="round"/><circle cx="250" cy="171" r="13" fill="#ffe3bd"/></g>
+  </g>
+ </g>
+ </g>
+ <g font-size="30" fill="#ff5c7a"><text class="fx heart" x="45" y="150">♥</text><text class="fx heart" x="240" y="120">♥</text><text class="fx heart" x="70" y="215">♥</text></g>
+ <text class="fx z" x="228" y="80" font-size="28" fill="#fff">Z z</text>
+</svg>
+</div>
+<div class="panel">
+ <div id="bar"><span id="stat"></span><button id="feed" type="button">Дать рыбку</button></div>
+ <div id="meter"><span id="moodName"></span><i><b id="moodFill"></b></i><button id="sorry" type="button" hidden>Извиниться</button></div>
+ <div id="log" aria-live="polite"></div>
+ <div id="play" hidden></div>
+ <div class="chips"><button data-q="расскажи анекдот">Анекдот</button><button data-q="расскажи факт">Факт</button><button data-q="расскажи историю">История</button><button data-q="игры">Игры</button></div>
+ <form id="f"><input id="t" autocomplete="off" placeholder="Напиши котику" aria-label="Сообщение"><button>Мяу</button></form>
+</div>
+</div>
+<button id="mouse" hidden aria-label="Мышка"><svg viewBox="0 0 80 60"><path d="M62 40q18 4 14 16" fill="none" stroke="#f58ca0" stroke-width="4"/><ellipse cx="38" cy="36" rx="28" ry="18" fill="#8d96a8"/><circle cx="22" cy="20" r="10" fill="#8d96a8"/><circle cx="22" cy="20" r="5" fill="#f58ca0"/><circle cx="16" cy="34" r="3" fill="#222"/></svg></button>
+<div id="game" hidden><div id="score"></div><button id="quit">Хватит</button><div id="ball" role="button" aria-label="Поймать мяч"></div></div>
+<script>
+const $=id=>document.getElementById(id), cat=$("cat"), log=$("log"), ball=$("ball");
+const hour=new Date().getHours(); if(hour<7||hour>=20)document.body.classList.add("night");
+function add(text,me){const d=document.createElement("div");d.className="m"+(me?" me":"");d.textContent=text;log.append(d);log.scrollTop=me?log.scrollHeight:d.offsetTop-log.offsetTop;return d}
+
+/* анимации */
+const all=["squish","purr","dizzy","roll","sneeze","look","mega","jump","spin","dance","run","wave","throw","wash","yawn","love","sad","angry","wow","joy"];
+let stop,idle;
+function play(name,ms=3300){if(cat.classList.contains("gone")||cat.classList.contains("hurt"))return;cat.classList.remove(...all);void cat.getBoundingClientRect();cat.classList.add(name);clearTimeout(stop);stop=setTimeout(()=>cat.classList.remove(name),ms)}
+function wake(){cat.classList.remove("sleep");clearTimeout(idle);idle=setTimeout(()=>{if($("game").hidden)cat.classList.add("sleep")},60000)}
+setInterval(()=>{if(!document.hidden&&$("game").hidden&&$("play").hidden&&!cat.classList.contains("gone")&&!cat.classList.contains("hurt")&&!cat.classList.contains("sleep")&&!all.some(c=>cat.classList.contains(c)))independent()},7000);
+addEventListener("pointermove",look);addEventListener("pointerdown",look);
+function look(e){const r=cat.getBoundingClientRect(),c=v=>Math.max(-1,Math.min(1,v));$("pupils").setAttribute("transform",`translate(${c((e.clientX-r.left-r.width/2)/120)*5} ${c((e.clientY-r.top-r.height/2)/120)*4})`)}
+
+/* тексты */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const bags=new Map();
+function next(list){let b=bags.get(list);if(!b||!b.length){b=[...list].sort(()=>Math.random()-.5);bags.set(list,b)}return b.pop()}
+const jokes=[
+"Почему кот сидит у компьютера? Мышку караулит!",
+"Встречаются два кота. «Как жизнь?» «Как в сказке: поел, поспал, а работу пусть ищет кто-то другой».",
+"Хозяин спрашивает: «Кто уронил вазу?» Кот: «Гравитация».",
+"Кот не спит на клавиатуре. Он работает удалённо: шлёт всем «ааааааа».",
+"Купили коту дорогую лежанку. Кот доволен: коробка от неё отличная.",
+"Кот пришёл на диету. И ушёл. На кухню."];
+const facts=[
+"У осьминога три сердца.",
+"Морские выдры иногда держатся за лапы во сне, чтобы не уплыть друг от друга.",
+"Кошки не чувствуют сладкий вкус.",
+"По ботанике банан считается ягодой, а клубника нет.",
+"Кошки обычно спят 12–16 часов в сутки.",
+"Рисунок на носу у каждой кошки свой, как отпечаток пальца у человека.",
+"Сутки на Венере длиннее её года."];
+const stories=[
+"Жил-был клубок, который мечтал увидеть мир. Однажды он скатился с дивана и добрался до самой кухни. «Вот это даль!» — сказал клубок. Тут его нашёл я, и обратно он ехал уже по всей квартире.",
+"Как-то ночью я охранял дом от страшного шороха. Крался, прижимал уши, прыгнул! Это был пакет. Пакет я победил, а хозяин до сих пор не сказал спасибо.",
+"Один котёнок боялся темноты. Тогда луна заглянула в окно и сказала: «Я посторожу». С тех пор коты гуляют по ночам, чтобы ей не было скучно.",
+"Я решил поймать солнечный зайчик. Час сидел в засаде, прыгнул и накрыл его лапой. А он взял и оказался сверху на лапе. Договорились на ничью."];
+/* слово ищется только с начала слова */
+const re=s=>new RegExp("(^|[^а-яё])("+s+")","i");
+const swear=re("бля($|[^а-яё])|бляд|блят|сук(а|и|ин)($|[^а-яё])|сучар|ху(й|е|ё|я|и)|нах(уй|ер)|пизд|еб(а|у|л|н)|ёб|заеб|заёб|наеб|выеб|уеб|долбо|муд(ак|ил|озв)|пид(о|а)р|гандон|шлюх|чмо($|[^а-яё])|говн|дерьм");
+const talk=[
+ ["мяч|лови",()=>{closePlay();startGame();return "Лови!"}],
+ ["камень|ножниц",()=>{rps();return "Камень, ножницы, бумага! Выбирай."}],
+ ["напёрст|напёрстк|наперст|коробк",()=>{boxes();return "В какой коробке рыбий хвостик?"}],
+ ["охот|мышелов",()=>{hunt();return "Лови мышку, пока не убежала!"}],
+ ["математ|пример|счита",()=>{math();return "Посчитаем!"}],
+ ["поигра|играть|игра|игры|сыграем",()=>{menu();return "Во что играем? За 10 побед дам тебе шанс угостить меня рыбкой."}],
+ ["анекдот|шутк|рассмеши",()=>next(jokes),"joy"],
+ ["факт|интересн",()=>next(facts),"wow"],
+ ["истори|сказк",()=>next(stories),"wave"],
+ ["привет|здравств|хай($|[^а-яё])",["Мяу, привет! Рад тебя видеть.","Привет! Я как раз выспался."],"wave"],
+ ["доброе утро",["Доброе утро! Потянись, как я."],"yawn"],
+ ["спокойной ночи|спи($|[^а-яё])",["Спокойной ночи…"],"sleep"],
+ ["как (ты|дела|жизнь)|настроени",["Мур, отлично! А у тебя как?","Лапы целы, хвост пушистый, всё хорошо!"],"joy"],
+ ["плохо|груст|печал|устал",["Мяу… Посиди со мной, отдохни."],"sad"],
+ ["хорошо|отлично|норм|ура($|[^а-яё])",["Ура! Мур-мур!"],"joy"],
+ ["дурак|плохой|злой|злюк",["Ш-ш-ш! Обидно!"],"angry"],
+ ["ого($|[^а-яё])|вау|сюрприз",["Вот это да!"],"wow"],
+ ["спасибо|благодар",["Всегда пожалуйста!"],"love"],
+ ["люблю|милый|хороший|погладить",["Мур-р, и ты мне нравишься!"],"love"],
+ ["танц|спляши",["Смотри, как я умею!"],"dance"],
+ ["бег|убега",["Не догонишь!"],"run"],
+ ["прыг",["Оп!"],"jump"],
+ ["круж|крутись",["Уи-и-и!"],"spin"],
+ ["умой|умыв",["Наведу красоту."],"wash"],
+ ["рыб|корм|еда|кушать",["Рыбку? Я всегда за!"],"love"],
+ ["врем|который час",()=>"Сейчас "+new Date().toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})+".","wave"],
+ ["тебя зовут|тво[её] имя|кто ты",["Я Барсик. Простой игрушечный котик с готовыми ответами, не искусственный интеллект."],"wave"],
+ ["возраст|сколько тебе лет",["Мне по кошачьим меркам как раз столько, чтобы всё мочь и ничего не делать."],"joy"],
+ ["где ты живёшь|где ты живешь|твой дом",["Живу в этой комнате. Окно моё, коврик тоже мой."],"wave"],
+ ["любимая еда|что ты любишь",["Рыбку. Потом ещё раз рыбку. Потом коробки."],"love"],
+ ["любимый цвет",["Оранжевый. Угадай почему."],"joy"],
+ ["скучн",["Напиши «игры», сейчас развеемся!","Могу рассказать историю."],"jump"],
+ ["как спал|выспался",["Спал отлично, всего шестнадцать часов."],"yawn"],
+ ["что (ты )?делаешь|чем занят",["Слежу за бабочкой за окном.","Умываюсь и жду тебя."],"wash"],
+ ["работ|смен",["Работа дело важное. После неё поиграем."],"wave"],
+ ["спорт|трениров|бокс",["Я тоже боксирую: правой лапой по клубку!"],"jump"],
+ ["бан(я|ю|е|и)($|[^а-яё])|парил",["Бр-р, там вода! С лёгким паром, а я тут подожду."],"wow"],
+ ["погод|дожд|снег|холод|жарко",["Настоящую погоду я не знаю. По коврику: у меня тепло."],"wave"],
+ ["совет",["Выпей воды и потянись. Коты так делают.","Если не знаешь, что делать, сначала отдохни пять минут."],"joy"],
+ ["загадк",["Усы есть, а не дед. Молоко любит, а не телёнок. Кто это? Правильно, я!","Что можно увидеть с закрытыми глазами? Сон!"],"wow"],
+ ["комплимент",["У тебя отличный вкус: ты выбрал рыжего котика."],"love"],
+ ["как зовут мен|кто я($|[^а-яё])",["Ты мой человек. Этого достаточно.","Ты тот, кто чешет за ушком."],"love"],
+ ["ты где($|[^а-яё])|ты тут|ты здесь",["Тут я, на коврике.","Здесь! Где же мне быть."],"wave"],
+ ["утро($|[^а-яё])",["Утро! Сначала потянуться, потом всё остальное."],"yawn"],
+ ["добрый вечер|вечер($|[^а-яё])",["Добрый вечер! Как прошёл день?"],"wave"],
+ ["добрый день",["Добрый! У меня как раз перерыв между снами."],"wave"],
+ ["выходн|отдых",["Выходные придуманы для сна. Проверено."],"yawn"],
+ ["праздник|новый год|рождеств",["С праздником! Мне, пожалуйста, коробку от подарка."],"dance"],
+ ["день рожд",["С днём рождения! Мур-ур-ра!"],"dance"],
+ ["деньг|зарплат",["Денег у меня нет. Есть фантик, могу показать."],"look"],
+ ["музык|песн|спой",["Мя-а-ау, мя-а-а-ау… Концерт окончен."],"dance"],
+ ["фильм|кино|сериал",["Люблю фильмы про рыбалку."],"joy"],
+ ["игр(аешь|овую)|xbox|иксбокс",["В приставку я не играю, лапы скользят. Напиши «игры», сыграем тут."],"wave"],
+ ["машин|водит|права($|[^а-яё])",["Я бы водил, но до педалей не достаю."],"look"],
+ ["жена|семь|родител",["Передавай им привет от кота."],"love"],
+ ["люби(шь)? ли|ты меня любишь",["Конечно. Особенно когда кормишь."],"love"],
+ ["красив|умни|молодец",["Я знаю. Но повтори ещё раз."],"joy"],
+ ["толст|жирн",["Я не толстый, я пушистый!"],"angry"],
+ ["собак|пёс|пес($|[^а-яё])",["Собаки? Ш-ш-ш. Ладно, некоторые ничего."],"look"],
+ ["боишься|страшно|пылесос",["Пылесос мой заклятый враг."],"wow"],
+ ["сон($|[^а-яё])|снил",["Мне снилась рыбка размером с диван."],"yawn"],
+ ["почему",["Потому что я кот.","Загадка природы."],"look"],
+ ["да($|[^а-яё])",["Мур, договорились.","Отлично!"],"joy"],
+ ["нет($|[^а-яё])",["Ну ладно.","Как скажешь."],"look"],
+ ["чаю|чай($|[^а-яё])|кофе",["Пей, а я посижу рядом и уроню ложку."],"wash"],
+ ["прости|извини",["Я и не обижался. Мур."],"love"],
+ ["мечта",["Мечтаю о коробке размером с комнату."],"joy"],
+ ["друг|дружить",["Конечно, дружим! Лапу!"],"wave"],
+ ["мышь|мышк",["Где мышь?! Напиши «охота»."],"wow"],
+ ["мяу|мур",["Мяу-мяу!","Мур-р-р."],"love"],
+ ["что (ты )?умеешь|помощь",["Попроси анекдот, факт или историю. Напиши «игры», «совет», «загадка», «станцуй» или «убегай». За 10 побед получишь рыбку. Хвост не трогай!"],"wave"],
+ ["пока($|[^а-яё])|до свидани",["Пока! Заходи ещё."],"wave"]
+].map(([k,a,m])=>[re(k),a,m]);
+function say(q){
+ q=q.trim(); if(!q)return; wake(); add(q,true);
+ if(cat.classList.contains("mega"))return;
+ if(swear.test(q)){if(cat.classList.contains("hurt"))setTimeout(()=>add("…"),300);else setTimeout(()=>offend("Так со мной нельзя! Я обиделся."),300);return}
+ if(cat.classList.contains("hurt")){if(re("прости|извини|извиня|прошу прощени|сорри").test(q)&&!re("не (прости|извин|буду извин)").test(q))forgive();else setTimeout(()=>add(pick(["Не разговариваю с тобой.","Хм. Я жду извинений.","*отвернулся*"])),300);return}
+ if(cat.classList.contains("gone")){if(re("прости|извини|кис|вернись|рыб").test(q))comeBack();else setTimeout(()=>add("Барсик ушёл и не слышит. Напиши «прости» или «кис-кис»."),300);return}
+ const hit=talk.find(x=>x[0].test(q));
+ setTimeout(()=>{
+  if(!hit){add(pick(["Мяу? Спроси анекдот, факт или историю.","Мур. Этого я пока не знаю. Может, поиграем?"]));play("jump",1300);return}
+  const [,a,m]=hit; add(typeof a==="function"?a():next(a));
+  if(m==="angry")feel(-15);else if(m==="love")feel(3);
+  if(m==="sleep"){cat.classList.add("sleep")}else if(m)play(m);
+ },300);
+}
+$("f").onsubmit=e=>{e.preventDefault();const v=$("t").value;$("t").value="";$("t").blur();say(v)};
+document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>say(b.dataset.q));
+
+/* игра: котик бросает мяч на игрока */
+let score=0,lives=3,best=0,anim,timer,caught=true;
+try{best=+localStorage.getItem("best")||0}catch(e){}
+const hud=()=>$("score").textContent=`Поймано: ${score} · Жизни: ${lives} · Рекорд: ${best}`;
+function startGame(){if(!$("game").hidden)return;score=0;lives=3;hud();$("game").hidden=false;$("t").blur();ball.style.opacity=0;timer=setTimeout(throwBall,900)}
+function throwBall(){
+ play("throw",600);
+ timer=setTimeout(()=>{
+  const r=cat.getBoundingClientRect(),w=innerWidth,h=innerHeight;
+  const x0=r.left+r.width/2+r.width*.25-75,y0=r.top+r.height*.55-75;
+  const x1=w*(.15+Math.random()*.7)-75,y1=h*(.45+Math.random()*.3)-75;
+  caught=false;ball.style.opacity=1;
+  anim=ball.animate([
+   {transform:`translate(${x0}px,${y0}px) scale(.18) rotate(0deg)`},
+   {transform:`translate(${(x0+x1)/2}px,${Math.min(y0,y1)-90}px) scale(.6) rotate(360deg)`,offset:.5},
+   {transform:`translate(${x1}px,${y1}px) scale(1.25) rotate(720deg)`}],
+   {duration:Math.max(1000,2000-score*70),easing:"ease-in",fill:"forwards"});
+  anim.onfinish=miss;
+ },300);
+}
+ball.onpointerdown=e=>{
+ e.preventDefault(); if(caught)return; caught=true;
+ anim.onfinish=null;anim.pause();score++;
+ if(score>best){best=score;try{localStorage.setItem("best",best)}catch(x){}}
+ hud();ball.style.opacity=0;point();play("joy",900);timer=setTimeout(throwBall,900);
+};
+function miss(){caught=true;ball.style.opacity=0;lives--;hud();play("sad",900);if(lives)timer=setTimeout(throwBall,1100);else endGame()}
+function endGame(){clearTimeout(timer);if(anim){anim.onfinish=null;anim.cancel()}caught=true;$("game").hidden=true;wake();add(`Игра окончена. Поймано: ${score}. Рекорд: ${best}.`);play(score?"joy":"wave")}
+$("quit").onclick=endGame;
+
+/* победы и рыбки */
+let wins=0,fish=0;
+try{wins=+localStorage.getItem("wins")||0;fish=+localStorage.getItem("fish")||0}catch(e){}
+function save(){$("stat").textContent=`Победы: ${wins} из 10 · Рыбок: ${fish}`;$("feed").disabled=!fish;$("feed").style.opacity=fish?1:.4;try{localStorage.setItem("wins",wins);localStorage.setItem("fish",fish)}catch(e){}}
+function point(){feel(4);wins++;if(wins>=10){wins=0;fish++;add("10 побед! Ты получил рыбку. Нажми «Дать рыбку».")}save()}
+$("feed").onclick=()=>{
+ if(cat.classList.contains("hurt")){add("Рыбкой не откупишься. Извинись.");return}
+ if(!fish||cat.classList.contains("mega")||!$("game").hidden)return;
+ if(cat.classList.contains("gone")){comeBack()}
+ closePlay();wake();fish--;pokes=0;save();feel(30);add("Держи рыбку!",true);add("Ням! А теперь закрытый мега-трюк…");
+ setTimeout(()=>{play("mega",5000);confetti();setTimeout(()=>{add("Та-дам! Такое видят только те, кто кормит Барсика.");play("love")},5100)},700);
+};
+function confetti(){const c=["#ffd23f","#e4486b","#5bb8f5","#7b4fd6","#4cc38a"];
+ for(let i=0;i<90;i++){const d=document.createElement("div");d.className="bit";d.style.cssText=`left:${Math.random()*100}vw;top:-20px;background:${c[i%5]}`;document.body.append(d);
+ d.animate([{transform:"none"},{transform:`translate(${Math.random()*80-40}px,105vh) rotate(${Math.random()*900}deg)`}],{duration:2000+Math.random()*2000,delay:Math.random()*2000,fill:"both"}).onfinish=()=>d.remove()}}
+
+/* хвост */
+$("tailhit").onclick=e=>{
+ e.stopPropagation();
+ if(cat.classList.contains("gone")||cat.classList.contains("hurt")||cat.classList.contains("mega")||!$("game").hidden)return;
+ wake();pokes++;feel(-12);
+ if(pokes===1){add("Эй! Не трогай хвост.");play("angry",2500)}
+ else if(pokes===2){add("Ш-ш-ш! Я же просил!");play("angry",2500)}
+ else{play("angry",1000);add("Всё, я ухожу!");closePlay();cat.classList.add("gone")}
+};
+function comeBack(){cat.classList.remove("gone");pokes=0;setTimeout(()=>{add("Ладно, прощаю. Но хвост не трогай.");play("wave")},1200)}
+
+/* мини-игры в чате */
+let mouseTimer;
+function closePlay(){$("play").hidden=true;$("play").textContent="";clearTimeout(mouseTimer);$("mouse").hidden=true}
+function options(list,onPick){const p=$("play");p.textContent="";p.hidden=false;
+ [...list,"Выйти"].forEach((t,i)=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{wake();if(i===list.length){closePlay();add("Хорошо поиграли!")}else onPick(i)};p.append(b)});log.scrollTop=log.scrollHeight}
+function menu(){closePlay();const g=[()=>{closePlay();startGame()},rps,boxes,hunt,math];options(["Мяч","Камень-ножницы","Коробки","Охота","Примеры"],i=>g[i]())}
+function result(win,text){add(text);if(win){play("sad",1200);point()}else play("joy",1200)}
+function rps(){closePlay();const n=["Камень","Ножницы","Бумага"];options(n,i=>{const c=Math.floor(Math.random()*3),d=(c-i+3)%3;
+ if(!d){add(`У меня тоже ${n[c].toLowerCase()}. Ничья!`);play("wow",900)}else result(d===1,`У меня ${n[c].toLowerCase()}. ${d===1?"Ты победил!":"Моя взяла!"}`)})}
+function boxes(){closePlay();const right=Math.floor(Math.random()*3);options(["Левая","Средняя","Правая"],i=>{result(i===right,i===right?"Угадал!":`Мимо! Хвостик был тут: ${["левая","средняя","правая"][right]}.`);boxes()})}
+function math(){closePlay();const a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8),plus=Math.random()<.5,r=plus?a+b:a*b;
+ const v=[r,r+1+Math.floor(Math.random()*3),r-1-Math.floor(Math.random()*3)].sort(()=>Math.random()-.5);
+ add(`Сколько будет ${a} ${plus?"+":"×"} ${b}?`);options(v.map(String),i=>{result(v[i]===r,v[i]===r?"Верно!":`Нет, будет ${r}.`);math()})}
+function hunt(){closePlay();const m=$("mouse");options([],()=>{});
+ const show=()=>{m.style.transform=`translate(${Math.random()*(innerWidth-80)}px,${70+Math.random()*(innerHeight*.75-70)}px)`;m.hidden=false;
+  mouseTimer=setTimeout(()=>{m.hidden=true;mouseTimer=setTimeout(show,500)},1100)};
+ m.onpointerdown=e=>{e.preventDefault();if(m.hidden)return;clearTimeout(mouseTimer);m.hidden=true;point();play("jump",900);mouseTimer=setTimeout(show,600)};
+ mouseTimer=setTimeout(show,700)}
+save();
+
+/* настроение 0..100 */
+let drag=null,hold,taps=0,tapTimer,lastShake=0,pokes=0;
+const room=$("cat").parentElement;
+let moodV=70;
+try{const m=localStorage.getItem("mood");if(m!==null)moodV=+m}catch(e){}
+const levels=[[90,7,"В восторге","#2fbf8f"],[75,6,"Весёлый","#4cc38a"],[60,5,"Доволен","#a8c94a"],[45,4,"Спокоен","#d8c13a"],[30,3,"Скучает","#f0b429"],[15,2,"Грустит","#e8862e"],[1,1,"Злится","#e0603a"],[0,0,"Обижен","#e4486b"]];
+let level=4;
+function feel(d){
+ const hurt=cat.classList.contains("hurt");
+ if(hurt&&d)return;
+ moodV=Math.max(0,Math.min(100,moodV+d));
+ const [,lv,name,color]=levels.find(l=>moodV>=l[0]);level=lv;
+ $("moodName").textContent=`${name} ${Math.round(moodV)}%`;$("moodFill").style.cssText=`width:${moodV}%;background:${color}`;
+ cat.classList.remove("lv1","lv2","lv3","lv4","lv5","lv6","lv7");if(lv)cat.classList.add("lv"+lv);
+ try{localStorage.setItem("mood",moodV)}catch(e){}
+ if(!lv&&!hurt)offend();
+}
+function offend(text){
+ if(!$("game").hidden)endGame();closePlay();clearTimeout(stop);clearTimeout(hold);drag=null;
+ room.classList.remove("held");$("holder").style.transform="";cat.classList.remove("sleep",...all);
+ moodV=0;cat.classList.add("hurt");feel(0);$("sorry").hidden=false;
+ add(text||"Всё, я обиделся. Пока не извинишься, не разговариваю.");
+}
+function forgive(){
+ cat.classList.remove("hurt","gone");pokes=0;$("sorry").hidden=true;moodV=40;feel(0);
+ setTimeout(()=>{add(pick(["Ладно… прощаю. Только больше так не надо.","Хорошо, мир. Но ты мне должен ласку."]));play("wave")},500);
+}
+$("sorry").onclick=()=>say("прости меня");
+setInterval(()=>{if(!document.hidden&&moodV>15)feel(-1)},30000);
+function independent(){
+ const list=[[],["angry","angry","look"],["sad","yawn","look"],["yawn","look","wash","sneeze"],["wash","look","yawn","wave"],["wash","wave","look","jump","joy"],["jump","joy","wave","run","roll"],["dance","love","spin","jump","run","roll"]][level];
+ if(list.length)play(pick(list),2800);
+}
+
+/* нажатия, перетаскивание и тряска */
+const busy=()=>cat.classList.contains("gone")||cat.classList.contains("mega");
+cat.onpointerdown=e=>{
+ if(cat.classList.contains("hurt")){add("Не трогай. Сначала извинись.");return}
+ if(busy()||e.target.id==="tailhit"||!e.target.closest(".body"))return;
+ e.preventDefault();wake();cat.setPointerCapture(e.pointerId);
+ drag={x:e.clientX,y:e.clientY,moved:false,dir:0,turns:[],px:e.clientX,long:false};
+ hold=setTimeout(()=>{drag.long=true;play("purr",60000);add("Мур-р-р-р…");feel(6)},600);
+};
+cat.onpointermove=e=>{
+ if(!drag)return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(!drag.moved&&Math.hypot(dx,dy)<14)return;
+ if(!drag.moved){drag.moved=true;clearTimeout(hold);cat.classList.remove(...all);room.classList.add("held");play("wow",60000)}
+ const k=cat.getScreenCTM().a;
+ $("holder").style.transform=`translate(${dx/k}px,${dy/k}px) rotate(${Math.max(-25,Math.min(25,(e.clientX-drag.px)*1.5))}deg)`;
+ const step=e.clientX-drag.px,dir=Math.sign(step);
+ if(Math.abs(step)>6){if(drag.dir&&dir!==drag.dir){const now=Date.now();drag.turns=drag.turns.filter(t=>now-t<1200).concat(now);if(drag.turns.length>=4){drag.turns=[];shaken()}}drag.dir=dir}
+ drag.px=e.clientX;
+};
+cat.onpointerup=cat.onpointercancel=()=>{
+ if(!drag)return;clearTimeout(hold);const d=drag;drag=null;
+ room.classList.remove("held");$("holder").style.transform="";
+ if(cat.classList.contains("dizzy"))return;
+ if(d.moved){add(pick(["Уф, приземлился!","Эй, я тебе не чемодан!","Ещё покатай!"]));play("jump",1300);feel(-2)}
+ else if(d.long){play("love",1800)}
+ else tap();
+};
+function tap(){
+ taps++;clearTimeout(tapTimer);tapTimer=setTimeout(()=>taps=0,1500);
+ if(taps>=6){taps=0;add("Хватит тыкать!");play("angry",2500);feel(-10)}
+ else if(taps>=3){play(pick(["roll","spin","dance"]),2200);feel(1)}
+ else{play(pick(["squish","squish","joy","love"]),900);feel(3)}
+}
+function shaken(){
+ if(busy()||Date.now()-lastShake<3500)return;lastShake=Date.now();
+ wake();clearTimeout(hold);play("dizzy",3300);add(pick(["Ой-ой, голова кружится!","Не тряси меня!","Мир вертится…"]));feel(-8);
+}
+add("Мяу! Я Барсик. Нажми кнопку внизу, напиши мне или погладь.");
+wake();play("wave");
+feel(0);
+</script>
+</body>
+</html>
